@@ -14,6 +14,8 @@ int main(int argc, char **argv)
 	json sim_params = json::parse(sim_param_buf);
 	sim_param_buf.close();
 
+	init_rng();
+
 	struct simulation model_sim;
 	init_simulation(&model_sim, sim_params);
 	run_simulation(&model_sim);

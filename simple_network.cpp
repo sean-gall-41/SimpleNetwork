@@ -29,6 +29,7 @@ static void init_cell_pop_input_connections(struct cell_pop *pre_layer, struct c
 		for (uint32_t j = 0; j < curr_layer->max_num_input; j++)
 		{
 			float rng = rand_float(0.0, 1.0);
+      // are we eligible to make a connection? from this input number (j) at this cell (i)?
 			if (rng < curr_layer->prob_input && curr_layer->inputs[i * curr_layer->max_num_input + j] == UINT_MAX)
 			{
 				while (1)
