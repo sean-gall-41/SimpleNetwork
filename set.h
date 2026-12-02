@@ -18,29 +18,27 @@
 extern "C" {
 #endif
 
-#include <inttypes.h>       /* uint64_t */
+#include <inttypes.h> /* uint64_t */
 
-
-/* https://gcc.gnu.org/onlinedocs/gcc/Alternate-Keywords.html#Alternate-Keywords */
+/* https://gcc.gnu.org/onlinedocs/gcc/Alternate-Keywords.html#Alternate-Keywords
+ */
 #ifndef __GNUC__
 #define __inline__ inline
 #endif
 
-typedef uint64_t (*set_hash_function) (const uint32_t key);
+typedef uint64_t (*set_hash_function)(const uint32_t key);
 
-typedef struct  {
-    uint32_t _key;
-    uint64_t _hash;
+typedef struct {
+  uint32_t _key;
+  uint64_t _hash;
 } SimpleSetNode, simple_set_node;
 
-typedef struct  {
-    simple_set_node **nodes;
-    uint64_t number_nodes;
-    uint64_t used_nodes;
-    set_hash_function hash_function;
+typedef struct {
+  simple_set_node **nodes;
+  uint64_t number_nodes;
+  uint64_t used_nodes;
+  set_hash_function hash_function;
 } SimpleSet, simple_set;
-
-
 
 /*  Initialize the set either with default parameters (hash function and space)
     or optionally set the set with specifed values
@@ -51,7 +49,7 @@ typedef struct  {
 */
 int set_init_alt(SimpleSet *set, uint64_t num_els, set_hash_function hash);
 static __inline__ int set_init(SimpleSet *set) {
-    return set_init_alt(set, 1024, NULL);
+  return set_init_alt(set, 1024, NULL);
 }
 
 /* Utility function to clear out the set */
@@ -146,7 +144,7 @@ int set_is_subset(SimpleSet *test, SimpleSet *against);
     relationship is denoted as A ⊇ B
 */
 static __inline__ int set_is_superset(SimpleSet *test, SimpleSet *against) {
-    return set_is_subset(against, test);
+  return set_is_subset(against, test);
 }
 
 /*  Strict subset ensures that the test is a subset of against, but that
@@ -168,13 +166,14 @@ int set_is_subset_strict(SimpleSet *test, SimpleSet *against);
     all elements of the set B are elements of the set A. A ≠ B is required.
     The superset relationship is denoted as A ⊃ B
 */
-static __inline__ int set_is_superset_strict(SimpleSet *test, SimpleSet *against) {
-    return set_is_subset_strict(against, test);
+static __inline__ int set_is_superset_strict(SimpleSet *test,
+                                             SimpleSet *against) {
+  return set_is_subset_strict(against, test);
 }
 
 /*  Return an array of the elements in the set
     NOTE: Up to the caller to free the memory */
-uint32_t* set_to_array(SimpleSet *set, uint64_t *size);
+uint32_t *set_to_array(SimpleSet *set, uint64_t *size);
 
 /*  Compare two sets for equality (size, keys same, etc)
 
@@ -186,7 +185,8 @@ uint32_t* set_to_array(SimpleSet *set, uint64_t *size);
 */
 int set_cmp(SimpleSet *left, SimpleSet *right);
 
-// void set_printf(SimpleSet *set);                                           /* TODO: implement */
+// void set_printf(SimpleSet *set);                                           /*
+// TODO: implement */
 
 #define SET_TRUE 0
 #define SET_FALSE -1
@@ -199,7 +199,6 @@ int set_cmp(SimpleSet *left, SimpleSet *right);
 #define SET_LEFT_GREATER 1
 #define SET_EQUAL 0
 #define SET_UNEQUAL 2
-
 
 #ifdef __cplusplus
 } // extern "C"

@@ -1,8 +1,8 @@
 #ifndef SPIKE_GEN_H_
 #define SPIKE_GEN_H_
 
-#include <stdint.h>
 #include "simulation.h"
+#include <stdint.h>
 
 #define RATE_IN_S 0.05
 #define RATE_IN_MS 50.0
@@ -17,4 +17,3 @@ void reset_sim_arrs(float times[], uint8_t spikes[], uint32_t num_ts);
 void print_spikes(uint8_t spikes[], uint32_t num_ts);
 
 #endif /* SPIKE_GEN_H_ */
-
