@@ -2,6 +2,7 @@
 #define SPIKE_GEN_H_
 
 #include <stdint.h>
+#include "simulation.h"
 
 #define RATE_IN_S 0.05
 #define RATE_IN_MS 50.0

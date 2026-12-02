@@ -17,4 +17,6 @@ void run_simulation(struct simulation *sim);
 void save_raster(uint8_t *raster, uint32_t num_elem, std::string out_rast_name);
 void free_simulation(struct simulation *sim);
 
+
 #endif /* SIMULATION_H_ */
+
