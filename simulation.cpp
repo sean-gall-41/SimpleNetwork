@@ -1,58 +1,78 @@
-#include "simulation.h"
-#include <fstream>
-#include <string>
+#include "set.h"
+#include "simple_network.h"
+#include "spike_gen.h"
+#include "str_util.h"
+#include "util.h"
+#include <limits.h>
+#include <stdlib.h>
 
-static void init_raster_data(struct simulation *sim) {
-  sim->input_layer_raster = (uint8_t *)calloc(
-      sim->simulated_network.input_layer.num_cells * sim->num_ts,
-      sizeof(uint8_t));
-  // sim->hidden_layer_raster = (uint8_t
-  // *)calloc(sim->simulated_network.hidden_layer.num_cells * sim->num_ts,
-  // sizeof(uint8_t));
-  sim->output_layer_raster = (uint8_t *)calloc(
-      sim->simulated_network.output_layer.num_cells * sim->num_ts,
-      sizeof(uint8_t));
+void init_network(struct network *model_network, json &cell_pop_params,
+                  json &cell_params) {
+  init_cell_pop(&(model_network->input_layer), cell_pop_params["input_layer"],
+                cell_params);
+  init_cell_pop(&(model_network->hidden_layer),
+                cell_pop_params["hidden_layer_1"], cell_params);
+  init_cell_pop(&(model_network->output_layer), cell_pop_params["output_layer"],
+                cell_params);
 }
 
-static void collect_raster_data(struct simulation *sim, uint32_t ts) {
-  copy_spikes_to_raster(&(sim->simulated_network.input_layer),
-                        sim->input_layer_raster, ts);
-  // copy_spikes_to_raster(&(sim->simulated_network.hidden_layer),
-  // sim->hidden_layer_raster, ts);
-  copy_spikes_to_raster(&(sim->simulated_network.output_layer),
-                        sim->output_layer_raster, ts);
-}
+static void init_cell_pop_input_connections(struct cell_pop *pre_layer,
+                                            struct cell_pop *curr_layer) {
+  SimpleSet pre_ids;
+  set_init(&pre_ids);
+  for (uint32_t i = 0; i < curr_layer->num_cells; i++) {
+    // by re-adding to set of possible inputs, we leave
+    // (for now) the number of outputs un-constrained
+    for (uint32_t j = 0; j < pre_layer->num_cells; j++) {
+      set_add(&pre_ids, j);
+    }
 
-void save_raster(uint8_t *raster, uint32_t num_elem,
-                 std::string out_rast_name) {
-  std::fstream out_rast_buf(out_rast_name.c_str(),
-                            std::ios::out | std::ios::binary);
-  if (!out_rast_buf.is_open()) {
-    fprintf(stderr, "[ERROR]: Couldn't open '%s' for writing. Continuing...\n",
-            out_rast_name.c_str());
+    for (uint32_t j = 0; j < curr_layer->max_num_input; j++) {
+      float rng = rand_float(0.0, 1.0);
+      // are we eligible to make a connection? from this input number (j) at
+      // this cell (i)?
+      if (rng < curr_layer->prob_input &&
+          curr_layer->inputs[i * curr_layer->max_num_input + j] == UINT_MAX) {
+        while (1) {
+          uint32_t candidate_id = rand_int(0, pre_layer->num_cells);
+          if (set_contains(&pre_ids, candidate_id) == SET_TRUE) {
+            curr_layer->inputs[i * curr_layer->max_num_input + j] =
+                candidate_id;
+            set_remove(&pre_ids, candidate_id);
+            break;
+          }
+        }
+      }
+    }
   }
-  out_rast_buf.write((char *)raster, num_elem * sizeof(uint8_t));
-  out_rast_buf.close();
+  set_destroy(&pre_ids);
 }
 
-void init_simulation(struct simulation *sim, json &simulation_params) {
-  sim->num_ts = 1300;
-  init_network(&(sim->simulated_network), simulation_params["network"],
-               simulation_params["cell"]);
-  init_network_connections(&(sim->simulated_network));
-  init_raster_data(sim);
+void init_network_connections(struct network *model_network) {
+  struct cell_pop *il = &(model_network->input_layer);
+  struct cell_pop *ml = &(model_network->hidden_layer);
+  struct cell_pop *ol = &(model_network->output_layer);
+
+  init_cell_pop_input_connections(il, ml); // init main layer inputs
+  init_cell_pop_input_connections(ml, ol); // init output layer inputs
 }
 
-void run_simulation(struct simulation *sim) {
-  for (uint32_t i = 1; i < sim->num_ts; i++) {
-    calc_net_act_step(&(sim->simulated_network), i);
-    collect_raster_data(sim, i);
-  }
+/*
+ * Plan for the algorithm
+ *     2) pre-compute the poisson spikes
+ *     1) for every time step, for every cell, integrate inputs, update
+ * conductances, then the voltage, determine spikes
+ */
+void calc_net_act_step(struct network *model_network, uint32_t ts) {
+  calc_cell_pop_poiss_step(&(model_network->input_layer), ts);
+  calc_cell_pop_act_step(&(model_network->input_layer),
+                         &(model_network->hidden_layer), ts);
+  calc_cell_pop_act_step(&(model_network->hidden_layer),
+                         &(model_network->output_layer), ts);
 }
 
-void free_simulation(struct simulation *sim) {
-  free_network(&(sim->simulated_network));
-  free(sim->input_layer_raster);
-  // free(sim->hidden_layer_raster);
-  free(sim->output_layer_raster);
+void free_network(struct network *model_network) {
+  free_cell_pop_arrs(&(model_network->input_layer));
+  free_cell_pop_arrs(&(model_network->hidden_layer));
+  free_cell_pop_arrs(&(model_network->output_layer));
 }
