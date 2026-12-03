@@ -1,37 +1,46 @@
 {
   "cell": {
     "tau_m": 20.0,
-    "e_thresh": -54.0,
+    "e_thresh_base": -54.0,
+    "e_thresh_dec_tau": 15.0,
+    "e_thresh_max": -44.0,
     "e_leak": -70.0,
     "g_leak": 0.04,
     "e_syn": 0.0,
     "g_syn_max": 0.8,
     "p_syn_max": 1.0,
     "tau_s": 1.0,
+    "absolute_refract": 4,
     "num_inputs": 16,
     "num_outputs": 16
   },
   "network": {
     "input_layer": {
-      "num_cells": 64,
-      "max_num_input": 4,
+      "num_cells": 8,
+      "max_num_input": 0,
       "max_num_output": 1,
       "prob_input": 1.0,
-      "prob_output": 0.25
+      "prob_output": 1.0,
+      "init_weight_min": 0.45,
+      "init_weight_max": 0.55
     },
     "hidden_layer_1": {
       "num_cells": 256,
       "max_num_input": 2,
       "max_num_output": 1,
       "prob_input": 0.25,
-      "prob_output": 0.25
+      "prob_output": 0.25,
+      "init_weight_min": 0.45,
+      "init_weight_max": 0.55
     },
     "output_layer": {
-      "num_cells": 32,
+      "num_cells": 8,
       "max_num_input": 4,
-      "max_num_output": 1,
+      "max_num_output": 0,
       "prob_input": 1.0,
-      "prob_output": 0.25
+      "prob_output": 1.0,
+      "init_weight_min": 0.1,
+      "init_weight_max": 0.15
     }
   }
 }
