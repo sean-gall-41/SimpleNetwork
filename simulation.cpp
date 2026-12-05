@@ -2,6 +2,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
 #include <fstream>
 #include <ios>
@@ -66,7 +67,9 @@ void save_sim_measurements(struct simulation &sim) {
 }
 
 void init_simulation(struct simulation &sim, json &sim_params) {
-  sim.num_ts = 120;
+  if (!sim_params.contains("num_ts"))
+    throw std::runtime_error("couldn't find param 'num_ts'");
+  sim.num_ts = static_cast<uint32_t>(sim_params.at("num_ts"));
   init_network_layers(sim.simulated_network, sim_params);
   init_network_connections(sim.simulated_network);
 
@@ -75,6 +78,8 @@ void init_simulation(struct simulation &sim, json &sim_params) {
 
 void run_simulation(struct simulation &sim) {
   for (uint32_t i = 1; i < sim.num_ts; i++) {
+    if (i % 100 == 0)
+      printf("[INFO]: ts %u\n", i);
     calc_net_act_step(sim.simulated_network, i);
     collect_sim_measurements(sim, i);
   }

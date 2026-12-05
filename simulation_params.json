@@ -88,5 +88,6 @@
   ],
   "measurements": {
     "rasters": ["input_layer", "hidden_layer_5", "output_layer"]
-  }
+  },
+  "num_ts": 1300
 }
