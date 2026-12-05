@@ -14,9 +14,7 @@ float rand_float(float min, float max) {
   return ((float)rand() / RAND_MAX) * (max - min) + min;
 }
 
-int spiked(float thresh) {
-  return (rand_float(0.0, 1.0) < RATE_IN_S * (1 - thresh)) ? 1 : 0;
-}
+int spiked(float thresh) { return (rand_float(0.0, 1.0) < RATE_IN_S) ? 1 : 0; }
 
 void reset_spikes(uint8_t spikes[], uint32_t num_ts) {
   memset(spikes, '\000', num_ts * sizeof(uint8_t));

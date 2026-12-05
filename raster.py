@@ -47,7 +47,7 @@ USAGE_STR = """
 
 PRE_CS_MS = 0
 POST_CS_MS = 0
-ISI = 1300  # Inter-stimulus interval *NOT* interspike interval!
+ISI = 120  # 1300  # Inter-stimulus interval *NOT* interspike interval!
 TRIAL_LEN = PRE_CS_MS + ISI + POST_CS_MS
 NUM_TRIALS = 1
 RASTER_COL_SIZE = NUM_TRIALS * TRIAL_LEN
@@ -62,9 +62,10 @@ with open(SIM_PARAM_FILE, encoding="utf-8") as f:
     params = json.load(f)
 # dictionary of file basenames with corresponding cell nums
 cell_nums = {
-    "input_layer_raster.bin": params["network"]["input_layer"]["num_cells"],
-    "hidden_layer_raster.bin": params["network"]["hidden_layer_1"]["num_cells"],
-    "output_layer_raster.bin": params["network"]["output_layer"]["num_cells"],
+    # TODO: FIXME: this is v bad do NOT hardcode the layer ids
+    "input_layer_rasters.bin": params["layers"][0]["num_cells"],
+    "hidden_layer_5_rasters.bin": params["layers"][5]["num_cells"],
+    "output_layer_rasters.bin": params["layers"][6]["num_cells"],
 }
 
 
@@ -116,9 +117,9 @@ def calc_inst_fire_rates(spike_train):
 
 if __name__ == "__main__":
     layer_rast_filenames = [
-        "input_layer_raster.bin",
-        "hidden_layer_raster.bin",
-        "output_layer_raster.bin",
+        "input_layer_rasters.bin",
+        "hidden_layer_5_rasters.bin",
+        "output_layer_rasters.bin",
     ]
 
     parser = argparse.ArgumentParser(description=USAGE_STR)
@@ -173,9 +174,9 @@ if __name__ == "__main__":
         # now do the raster
         ax_1 = plt.subplot(111)
         plt.scatter(rast_trials_x, rast_trials_y, 0.5, "k")
-        plt.xlim((50, TRIAL_LEN - 50))
+        plt.xlim((0, TRIAL_LEN))
         plt.ylim((-1, layer_num_cells + 1))
-        ax_1.set_xlabel("trial number", fontsize=12)
+        ax_1.set_xlabel("ts (ms)", fontsize=12)
         ax_1.set_ylabel("cell number", fontsize=12)
 
         if args.show:
