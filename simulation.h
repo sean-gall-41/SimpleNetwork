@@ -2,6 +2,7 @@
 #define SIMULATION_H_
 #include "json.h"
 #include "simple_network.h"
+#include "spike_gen.h"
 #include <stdint.h>
 #include <utility>
 
@@ -11,6 +12,7 @@ struct Measurements {
 
 struct simulation {
   uint32_t num_ts;
+  struct SpikeGen spike_gen;
   struct network simulated_network;
   struct Measurements measurements;
 };

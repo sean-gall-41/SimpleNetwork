@@ -89,5 +89,8 @@
   "measurements": {
     "rasters": ["input_layer", "hidden_layer_5", "output_layer"]
   },
-  "num_ts": 1300
+  "num_ts": 1300,
+  "comment": "compensate for abs refract. target mean rate 50Hz",
+  "poiss_rate_mu": 62.5,
+  "poiss_rate_sigma": 15.0
 }

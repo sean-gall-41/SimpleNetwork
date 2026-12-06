@@ -35,38 +35,19 @@ import numpy as np
 import scipy.stats as sts
 import matplotlib.pyplot as plt
 import argparse
+from pathlib import Path
 
-INPUT_FILE_PATH = "./"
-OUT_IMG_PATH = "./"
-SIM_PARAM_FILE = INPUT_FILE_PATH + "simulation_params.json"
 
 USAGE_STR = """
     Takes the outputs from the simple network and displays the rasters for each layer.
     Command line options are pretty obvious imo. They are mutually exclusive tho.
 """
 
-PRE_CS_MS = 0
-POST_CS_MS = 0
-ISI = 120  # 1300  # Inter-stimulus interval *NOT* interspike interval!
-TRIAL_LEN = PRE_CS_MS + ISI + POST_CS_MS
-NUM_TRIALS = 1
-RASTER_COL_SIZE = NUM_TRIALS * TRIAL_LEN
-
 # parameters for smoothing via convolution with a Gaussian
 FR_SMOOTH_MIN = -80
 FR_SMOOTH_MAX = 80
 FR_SMOOTH_MU = 0
 FR_SMOOTH_SIGMA = 10
-
-with open(SIM_PARAM_FILE, encoding="utf-8") as f:
-    params = json.load(f)
-# dictionary of file basenames with corresponding cell nums
-cell_nums = {
-    # TODO: FIXME: this is v bad do NOT hardcode the layer ids
-    "input_layer_rasters.bin": params["layers"][0]["num_cells"],
-    "hidden_layer_5_rasters.bin": params["layers"][5]["num_cells"],
-    "output_layer_rasters.bin": params["layers"][6]["num_cells"],
-}
 
 
 def calc_inst_fire_rates(spike_train):
@@ -75,7 +56,7 @@ def calc_inst_fire_rates(spike_train):
 
         calculates the instantaneous firing rates at
         the time points t_i for each i in the range [0, N),
-        where N is the number of spikes in the input.
+        where N is the number of time steps in the input.
 
         The function first determines the inst firing rates
         for the isis (here interspike intervals :)), and then
@@ -83,12 +64,6 @@ def calc_inst_fire_rates(spike_train):
         in the input spike train. The output array of
         firing rates if padded left and right with zeroes if
         necessary.
-
-        One way to make sense of this algorithm is to construct
-        an arbitrarily chosen spike train of a short length, call
-        it n. This is equivalent to choosing a random binary string
-        of length n. Then, list out how this data is transformed in
-        subsequent lines of the code.
 
     """
 
@@ -123,9 +98,21 @@ if __name__ == "__main__":
     ]
 
     parser = argparse.ArgumentParser(description=USAGE_STR)
-    parser.add_argument("--show", action="store_true", help="display the rasters")
-    parser.add_argument("--save", action="store_true", help="save the rasters")
+
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--show", action="store_true", help="display the rasters")
+    group.add_argument("--save", action="store_true", help="save the rasters")
+
+    parser.add_argument(
+        "--input",
+        type=Path,
+        required=True,
+        metavar="FILE",
+        help="path to the input file",
+    )
     args = parser.parse_args()
+    if not args.input.is_file():
+        parser.error(f"input file not found: {args.input}")
     if not (args.show or args.save):
         parser.print_help()
         exit(0)
@@ -135,6 +122,17 @@ if __name__ == "__main__":
         )
         print("[ERROR]: Exiting...")
         exit(1)
+
+    with open(args.input, encoding="utf-8") as f:
+        params = json.load(f)
+    # dictionary of file basenames with corresponding cell nums
+    cell_nums = {
+        # TODO: FIXME: this is v bad do NOT hardcode the layer ids
+        "input_layer_rasters.bin": params["layers"][0]["num_cells"],
+        "hidden_layer_5_rasters.bin": params["layers"][5]["num_cells"],
+        "output_layer_rasters.bin": params["layers"][6]["num_cells"],
+    }
+    num_ts = params["num_ts"]
 
     for file in layer_rast_filenames:
         layer_num_cells = cell_nums[file]
@@ -152,20 +150,32 @@ if __name__ == "__main__":
         smooth_range = np.arange(FR_SMOOTH_MIN, FR_SMOOTH_MAX + 1, 1)
         smooth_gaussian = sts.norm.pdf(smooth_range, FR_SMOOTH_MU, FR_SMOOTH_SIGMA)
 
-        raw_data = raw_data.reshape((TRIAL_LEN, layer_num_cells))
+        raw_data = raw_data.reshape((num_ts, layer_num_cells))
         rasters = raw_data.transpose()
 
-        rast_trials_x = np.zeros((layer_num_cells, TRIAL_LEN))
-        rast_trials_y = np.ones((layer_num_cells, TRIAL_LEN))
+        rates = np.apply_along_axis(
+            calc_inst_fire_rates,
+            axis=1,
+            arr=rasters,
+        )
+        smooth_rates = np.apply_along_axis(
+            lambda row: np.convolve(row, smooth_gaussian, mode="same"),
+            axis=1,
+            arr=rates,
+        )
+        print(np.mean(np.mean(smooth_rates[:, 200:1000], axis=1)))
+
+        rast_trials_x = np.zeros((layer_num_cells, num_ts))
+        rast_trials_y = np.ones((layer_num_cells, num_ts))
 
         # prep the raster data for plotting
         for i in np.arange(layer_num_cells):
             rast_trials_y[i, :] *= i
-            for j in np.arange(TRIAL_LEN):
+            for j in np.arange(num_ts):
                 rast_trials_x[i, j] = rasters[i, j] * j
 
-        rast_trials_x = rast_trials_x.reshape((layer_num_cells * TRIAL_LEN))
-        rast_trials_y = rast_trials_y.reshape((layer_num_cells * TRIAL_LEN))
+        rast_trials_x = rast_trials_x.reshape((layer_num_cells * num_ts))
+        rast_trials_y = rast_trials_y.reshape((layer_num_cells * num_ts))
 
         rast_trials_x[rast_trials_x == 0] = np.nan
 
@@ -174,7 +184,7 @@ if __name__ == "__main__":
         # now do the raster
         ax_1 = plt.subplot(111)
         plt.scatter(rast_trials_x, rast_trials_y, 0.5, "k")
-        plt.xlim((0, TRIAL_LEN))
+        plt.xlim((-1, num_ts + 1))
         plt.ylim((-1, layer_num_cells + 1))
         ax_1.set_xlabel("ts (ms)", fontsize=12)
         ax_1.set_ylabel("cell number", fontsize=12)
@@ -185,6 +195,6 @@ if __name__ == "__main__":
         elif args.save:
             file_base_name = file.removesuffix(".bin")
             file_name = f"{file_base_name}.png"
-            out_img_file_name = OUT_IMG_PATH + file_name
+            out_img_file_name = "./" + file_name
             print(f"[INFO]: Saving {file_name} to file...")
             plt.savefig(out_img_file_name, format="png", bbox_inches="tight")

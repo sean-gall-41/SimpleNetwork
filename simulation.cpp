@@ -1,4 +1,5 @@
 #include "simulation.h"
+#include "spike_gen.h"
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -72,6 +73,8 @@ void init_simulation(struct simulation &sim, json &sim_params) {
   sim.num_ts = static_cast<uint32_t>(sim_params.at("num_ts"));
   init_network_layers(sim.simulated_network, sim_params);
   init_network_connections(sim.simulated_network);
+  init_spike_gen(sim.spike_gen, sim_params,
+                 sim.simulated_network.layers[0].layer_params);
 
   init_sim_measurements(sim, sim_params);
 }
@@ -80,7 +83,7 @@ void run_simulation(struct simulation &sim) {
   for (uint32_t i = 1; i < sim.num_ts; i++) {
     if (i % 100 == 0)
       printf("[INFO]: ts %u\n", i);
-    calc_net_act_step(sim.simulated_network, i);
+    calc_net_act_step(sim.simulated_network, sim.spike_gen, i);
     collect_sim_measurements(sim, i);
   }
 }
