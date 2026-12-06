@@ -4,8 +4,6 @@
 #include "json.h"
 #include <stdint.h>
 
-using json = nlohmann::json;
-
 struct CellParams {
   float tau_m;
   float e_thresh_base;

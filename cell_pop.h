@@ -2,7 +2,6 @@
 #define CELL_POP_H_
 
 #include "cell.h"
-#include "json.h"
 #include <stdint.h>
 #include <string>
 
@@ -37,7 +36,9 @@ struct CellPopulation {
 };
 
 void init_cell_pop(struct CellPopulation &cp, const LayerParams &lp);
-void calc_cell_pop_poiss_step(struct CellPopulation &input_pop, uint32_t ts);
+
+void calc_cell_pop_poiss_step(struct CellPopulation &input_pop,
+                              const struct SpikeGen &spike_gen, uint32_t ts);
 void calc_cell_pop_act_step(struct CellPopulation &in_cell_pop,
                             struct CellPopulation &curr_cell_pop, uint32_t ts);
 void calc_cell_pop_weight_updates(struct CellPopulation &in_cell_pop,

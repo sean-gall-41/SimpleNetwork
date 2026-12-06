@@ -28,7 +28,8 @@ void init_cell_pop(struct CellPopulation &cp, const LayerParams &lp) {
   cp.layer_params = std::move(lp);
 }
 
-void calc_cell_pop_poiss_step(struct CellPopulation &input_pop, uint32_t ts) {
+void calc_cell_pop_poiss_step(struct CellPopulation &input_pop,
+                              const struct SpikeGen &spike_gen, uint32_t ts) {
   for (std::size_t i = 0; i < input_pop.layer_params.num_cells; ++i) {
     input_pop.threshes[i] += (input_pop.layer_params.cell_params.e_thresh_base -
                               input_pop.threshes[i]) *
@@ -36,10 +37,11 @@ void calc_cell_pop_poiss_step(struct CellPopulation &input_pop, uint32_t ts) {
     if (input_pop.t_since_lasts[i] >
         input_pop.layer_params.cell_params.absolute_refract) {
       input_pop.spikes[i] =
-          spiked((input_pop.threshes[i] -
+          spiked(spike_gen, i,
+                 (input_pop.threshes[i] -
                   input_pop.layer_params.cell_params.e_thresh_base) /
-                 (input_pop.layer_params.cell_params.e_thresh_max -
-                  input_pop.layer_params.cell_params.e_thresh_base));
+                     (input_pop.layer_params.cell_params.e_thresh_max -
+                      input_pop.layer_params.cell_params.e_thresh_base));
       input_pop.t_since_lasts[i] =
           (input_pop.spikes[i]) ? 0 : input_pop.t_since_lasts[i];
     } else

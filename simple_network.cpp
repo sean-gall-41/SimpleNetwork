@@ -71,8 +71,10 @@ void init_network_connections(struct network &model_network) {
  *     1) for every time step, for every cell, integrate inputs, update
  * conductances, then the voltage, determine spikes
  */
-void calc_net_act_step(struct network &model_network, uint32_t ts) {
-  calc_cell_pop_poiss_step(model_network.layers[0], ts);
+void calc_net_act_step(struct network &model_network,
+                       const struct SpikeGen &spike_gen, uint32_t ts) {
+  calc_cell_pop_poiss_step(model_network.layers[0], spike_gen, ts);
+
   for (std::size_t i = 1; i < model_network.layers.size(); ++i) {
     calc_cell_pop_act_step(model_network.layers[i - 1], model_network.layers[i],
                            ts);
